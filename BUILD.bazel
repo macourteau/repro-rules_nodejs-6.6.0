@@ -1,0 +1,43 @@
+load("@aspect_bazel_lib//lib:transitions.bzl", "platform_transition_filegroup")
+load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_image_layer")
+
+# Define platforms
+platform(
+    name = "linux_amd64",
+    constraint_values = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+platform(
+    name = "linux_aarch64",
+    constraint_values = [
+        "@platforms//os:linux",
+        "@platforms//cpu:arm64",
+    ],
+)
+
+js_binary(
+    name = "hello",
+    entry_point = "hello.js",
+)
+
+js_image_layer(
+    name = "hello-image-layer",
+    binary = ":hello",
+    root = "/app",
+)
+
+# This reproduces the issue: transitioning to a different platform
+platform_transition_filegroup(
+    name = "hello-image-layer_amd64",
+    srcs = [":hello-image-layer"],
+    target_platform = ":linux_amd64",
+)
+
+platform_transition_filegroup(
+    name = "hello-image-layer_aarch64",
+    srcs = [":hello-image-layer"],
+    target_platform = ":linux_aarch64",
+)
